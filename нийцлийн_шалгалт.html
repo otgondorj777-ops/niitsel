@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CC & TKT OFFICE — TDB Нийцлийн Шалгалт</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#0F1B3D; --blue:#1A3A8C; --gold:#C9930A;
+  --cream:#F5F0E8; --paper:#EEE8DA; --card:#FFFFFF;
+  --border:#DDD5C2; --muted:#7A6E60; --ink:#0F1B3D;
+  --green:#2E7D32; --red:#C62828; --yellow:#F57F17;
+  --green-bg:#E8F5E9; --red-bg:#FFEBEE; --yellow-bg:#FFFDE7; --blue-bg:#E3F2FD;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"DM Sans",sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;}
+
+/* NAV */
+.nav{background:var(--navy);color:#fff;padding:0 24px;display:flex;align-items:center;
+  justify-content:space-between;height:54px;position:sticky;top:0;z-index:100;
+  border-bottom:2px solid var(--gold);}
+.nav-brand{font-family:"Playfair Display",serif;font-size:17px;font-weight:700;
+  display:flex;align-items:center;gap:10px;}
+.nav-brand span{color:var(--gold);}
+.nav-tag{font-size:11px;background:rgba(201,147,10,.2);color:var(--gold);
+  border:1px solid rgba(201,147,10,.4);padding:2px 8px;border-radius:20px;}
+
+/* MAIN */
+.main{max-width:960px;margin:0 auto;padding:32px 20px 60px;}
+h2{font-family:"Playfair Display",serif;font-size:22px;margin-bottom:6px;color:var(--navy);}
+.subtitle{color:var(--muted);font-size:14px;margin-bottom:24px;}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:24px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.card-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);margin-bottom:16px;}
+
+/* UPLOAD ZONES */
+.uploads{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.drop-zone{border:2px dashed var(--border);border-radius:12px;padding:28px 20px;
+  text-align:center;cursor:pointer;transition:.2s;background:var(--paper);}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--blue);background:var(--blue-bg);}
+.drop-zone.done{border-color:var(--green);border-style:solid;background:var(--green-bg);}
+.drop-zone.done .dz-icon{color:var(--green);}
+.dz-icon{font-size:32px;margin-bottom:10px;color:var(--muted);}
+.dz-label{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px;}
+.dz-sub{font-size:12px;color:var(--muted);}
+.dz-fname{font-size:12px;color:var(--green);font-weight:600;margin-top:6px;word-break:break-all;}
+input[type=file]{display:none;}
+
+/* TOLERANCE */
+.tol-row{display:flex;align-items:center;gap:16px;margin-bottom:20px;}
+.tol-row label{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.tol-row input[type=range]{flex:1;accent-color:var(--blue);}
+.tol-val{font-size:14px;font-weight:700;color:var(--blue);min-width:80px;text-align:right;}
+
+/* FX RATE INPUTS */
+.fx-rate-field{display:flex;align-items:center;gap:8px;}
+.fx-rate-field label{font-size:13px;font-weight:700;color:var(--ink);}
+.fx-rate-field input{width:120px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;
+  font-family:"DM Sans",sans-serif;font-size:13px;}
+.fx-rate-field span{font-size:12px;color:var(--muted);}
+
+/* RUN BUTTON */
+.btn-run{display:block;width:100%;padding:14px;background:var(--navy);color:#fff;
+  border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;
+  font-family:"DM Sans",sans-serif;letter-spacing:.02em;transition:.2s;}
+.btn-run:hover:not(:disabled){background:var(--blue);}
+.btn-run:disabled{opacity:.4;cursor:not-allowed;}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px;}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:14px 10px;text-align:center;border-top:3px solid var(--border);}
+.metric.ok{border-top-color:var(--green);}
+.metric.err{border-top-color:var(--red);}
+.metric.warn{border-top-color:var(--yellow);}
+.metric.info{border-top-color:var(--blue);}
+.metric.gray{border-top-color:var(--muted);}
+.metric .m-val{font-size:26px;font-weight:700;line-height:1;}
+.metric.ok .m-val{color:var(--green);}
+.metric.err .m-val{color:var(--red);}
+.metric.warn .m-val{color:var(--yellow);}
+.metric.info .m-val{color:var(--blue);}
+.metric.gray .m-val{color:var(--muted);}
+.metric .m-lbl{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* SECTION HEADER */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-radius:8px;cursor:pointer;margin-bottom:2px;
+  font-size:13px;font-weight:700;}
+.sec-hdr.red{background:var(--red-bg);color:var(--red);}
+.sec-hdr.green{background:var(--green-bg);color:var(--green);}
+.sec-hdr.blue{background:var(--blue-bg);color:var(--blue);}
+.sec-hdr.yellow{background:var(--yellow-bg);color:var(--yellow);}
+.sec-hdr .chevron{transition:.2s;}
+.sec-hdr.open .chevron{transform:rotate(180deg);}
+.sec-body{display:none;margin-bottom:16px;}
+.sec-body.open{display:block;}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:0 0 10px 10px;border:1px solid var(--border);border-top:none;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{background:var(--paper);padding:9px 12px;text-align:left;font-weight:700;
+  font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+  border-bottom:1px solid var(--border);}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+tr.row-ok td{background:rgba(46,125,50,.06);}
+tr.row-err td{background:rgba(198,40,40,.07);}
+tr.row-warn td{background:rgba(245,127,23,.07);}
+tr.row-info td{background:rgba(26,58,140,.06);}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-ok{background:var(--green-bg);color:var(--green);}
+.badge-err{background:var(--red-bg);color:var(--red);}
+.badge-warn{background:var(--yellow-bg);color:#E65100;}
+.badge-info{background:var(--blue-bg);color:var(--blue);}
+.code{font-family:monospace;font-size:13px;font-weight:700;letter-spacing:.05em;}
+.amt{font-variant-numeric:tabular-nums;text-align:right;}
+.diff-pos{color:var(--red);font-weight:700;}
+.diff-ok{color:var(--green);}
+
+/* DOWNLOAD */
+.btn-dl{display:block;width:100%;padding:13px;background:var(--green);color:#fff;
+  border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;
+  font-family:"DM Sans",sans-serif;transition:.2s;text-align:center;}
+.btn-dl:hover{background:#1B5E20;}
+
+/* SPINNER */
+.spinner{display:none;text-align:center;padding:20px;color:var(--muted);}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-icon{display:inline-block;animation:spin 1s linear infinite;font-size:24px;}
+
+/* HIDDEN */
+.hidden{display:none!important;}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">✈️ &nbsp;Аэро Монголиа &nbsp;<span>•</span>&nbsp; CC & TKT OFFICE</div>
+  <div class="nav-tag">TDB Банкны нийцлийн шалгалт</div>
+</nav>
+
+<div class="main">
+
+  <h2>CC & TKT / COMMER / CALL CENTER — TDB Дансны нийцлийн шалгалт</h2>
+  <p class="subtitle">CC &amp; TKT OFFICE, COMMER, CALL CENTER борлуулалтыг (бүх төлбөрийн арга) TDB банкны хуулга(нууд)тай харьцуулж зөрчлийг илрүүлнэ</p>
+
+  <!-- UPLOAD -->
+  <div class="uploads">
+    <div class="drop-zone" id="dz1" onclick="document.getElementById('f1').click()">
+      <input type="file" id="f1" accept=".xlsx,.xls" multiple>
+      <div class="dz-icon">📋</div>
+      <div class="dz-label">Борлуулалтын жагсаалт</div>
+      <div class="dz-sub">Payment_Data_Extract*.xlsx — COMMER, CALL CENTER, CC&amp;TKT хэдэн ч файл зэрэг сонгож болно</div>
+      <div class="dz-fname" id="f1name"></div>
+    </div>
+    <div class="drop-zone" id="dz2" onclick="document.getElementById('f2').click()">
+      <input type="file" id="f2" accept=".xlsx,.xls,.XLS" multiple>
+      <div class="dz-icon">🏦</div>
+      <div class="dz-label">TDB Банкны хуулга</div>
+      <div class="dz-sub">TDB*.XLS — хэдэн ч данс зэрэг сонгож болно</div>
+      <div class="dz-fname" id="f2name"></div>
+    </div>
+  </div>
+
+  <!-- TOLERANCE -->
+  <div class="card">
+    <div class="card-title">Тохиргоо</div>
+    <div class="tol-row">
+      <label>Тэвчих зөрүү</label>
+      <input type="range" id="tol" min="0" max="5000" step="100" value="500"
+             oninput="document.getElementById('tolval').textContent=Number(this.value).toLocaleString()+'₮'">
+      <span class="tol-val" id="tolval">500₮</span>
+    </div>
+    <button class="btn-run" id="runBtn" disabled onclick="run()">🔍 &nbsp; Шалгалт хийх</button>
+  </div>
+
+  <!-- SPINNER -->
+  <div class="spinner" id="spinner"><span class="spin-icon">⚙️</span> &nbsp; Боловсруулж байна...</div>
+
+  <!-- RESULTS -->
+  <div id="results" class="hidden">
+
+    <!-- METRICS -->
+    <div class="metrics" id="metricsRow"></div>
+
+    <!-- PER-USER MISSING MONEY SUMMARY -->
+    <div id="userSection" class="hidden">
+      <div class="sec-hdr red open" onclick="toggle('userBody',this)">
+        <span id="userTitle">👤 Ажилтан тус бүрийн ороогүй мөнгө</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="sec-body open tbl-wrap" id="userBody">
+        <table id="userTable"></table>
+      </div>
+    </div>
+
+    <!-- VIOLATION TABLE -->
+    <div id="badSection" class="hidden">
+      <div class="sec-hdr red open" onclick="toggle('badBody',this)" style="margin-top:12px;">
+        <span id="badTitle">🚨 Зөрчилтэй тийзнүүд</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="sec-body open tbl-wrap" id="badBody">
+        <table id="badTable"></table>
+      </div>
+    </div>
+
+    <!-- MATCHED TABLE -->
+    <div id="okSection">
+      <div class="sec-hdr green" onclick="toggle('okBody',this)" style="margin-top:12px;">
+        <span id="okTitle">✅ Нийцсэн тийзнүүд</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="sec-body tbl-wrap" id="okBody">
+        <table id="okTable"></table>
+      </div>
+    </div>
+
+    <!-- UNMATCHED BANK -->
+    <div id="ubSection" class="hidden">
+      <div class="sec-hdr blue" onclick="toggle('ubBody',this)" style="margin-top:12px;">
+        <span id="ubTitle">🔍 Тийзгүй банкны орлого</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="sec-body tbl-wrap" id="ubBody">
+        <table id="ubTable"></table>
+      </div>
+    </div>
+
+    <!-- FX (foreign currency, excluded from MNT reconciliation) -->
+    <div id="fxSection" class="hidden">
+      <div class="sec-hdr yellow" onclick="toggle('fxBody',this)" style="margin-top:12px;">
+        <span id="fxTitle">💱 Гадаад валютын төлбөр (MNT шалгалтанд хамаарахгүй)</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="sec-body tbl-wrap" id="fxBody">
+        <table id="fxTable"></table>
+      </div>
+    </div>
+
+    <!-- FX CONVERSION CHECK -->
+    <div id="fxConvertCard" class="card hidden">
+      <div class="card-title">💱 Хэрэв KRW/JPY/CNY мөнгийг ХӨРВҮҮЛЖ ТӨГРӨГӨӨР авсан бол — ханш оруулж шалгана</div>
+      <div id="fxRateInputs" class="tol-row" style="flex-wrap:wrap;gap:20px;"></div>
+      <div class="fx-rate-field" style="margin-top:6px;">
+        <label>Тэвчих зөрүү</label>
+        <input type="number" step="0.5" min="0" id="fxTolPct" value="3">
+        <span>% (өдөр тутмын ханшийн хэлбэлзлийг нөхөх зайлшгүй зөрүү — 1 л дундаж ханш бичихэд хангалттай)</span>
+      </div>
+      <button class="btn-run" style="margin-top:14px;" onclick="checkFxConversion()">🔄 &nbsp; Ханшаар хөрвүүлж тулгах</button>
+    </div>
+
+    <!-- FX CONVERSION RESULT -->
+    <div id="fxConvSection" class="hidden">
+      <div class="sec-hdr blue open" onclick="toggle('fxConvBody',this)" style="margin-top:12px;">
+        <span id="fxConvTitle">🔄 Хөрвүүлгийн тулгалтын үр дүн</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="sec-body open tbl-wrap" id="fxConvBody">
+        <table id="fxConvTable"></table>
+      </div>
+    </div>
+
+    <!-- DOWNLOAD -->
+    <div style="margin-top:24px;">
+      <button class="btn-dl" onclick="downloadExcel()">⬇️ &nbsp; Excel тайлан татах</button>
+    </div>
+
+  </div><!-- /results -->
+
+</div><!-- /main -->
+
+<script>
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+let payData = null, bankData = null, lastResults = null, lastUnmatched = null, lastFx = null, lastFxTol = 500;
+
+// ════════════════════════════════════════════════════════
+//  FILE HANDLING
+// ════════════════════════════════════════════════════════
+function setupDrop(dzId, inputId, nameId, onLoad) {
+  const dz = document.getElementById(dzId);
+  const inp = document.getElementById(inputId);
+
+  inp.onchange = e => readFiles([...e.target.files], dzId, nameId, onLoad);
+
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag'); };
+  dz.ondragleave = () => dz.classList.remove('drag');
+  dz.ondrop = e => {
+    e.preventDefault(); dz.classList.remove('drag');
+    const files = [...e.dataTransfer.files];
+    if (files.length) { inp.files = e.dataTransfer.files; readFiles(files, dzId, nameId, onLoad); }
+  };
+}
+
+function readOneFile(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wb = XLSX.read(e.target.result, {type:'array', cellDates:true});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      resolve(XLSX.utils.sheet_to_json(ws, {header:1, defval:null, raw:false}));
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function readFiles(files, dzId, nameId, onLoad) {
+  if (!files.length) return;
+  const perFile = await Promise.all(files.map(readOneFile));
+  const merged = perFile.flat();
+  onLoad(merged, files.map(f => f.name).join(', '));
+  document.getElementById(nameId).textContent = '✓ ' + files.map(f => f.name).join(', ');
+  document.getElementById(dzId).classList.add('done');
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('runBtn').disabled = !(payData && bankData);
+}
+
+// ════════════════════════════════════════════════════════
+//  PARSERS
+// ════════════════════════════════════════════════════════
+function cleanAmt(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  let s = String(v).trim().replace(/[,\s₮]/g,'');
+  // Нягтлан бодохын тэмдэглэгээ: хаалтанд орсон дүн сөрөг (буцаалт) гэсэн утгатай
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  const n = parseFloat(s);
+  if (isNaN(n)) return 0;
+  return neg ? -n : n;
+}
+
+// "CASH Total: 1,063,482 KRW" / "INVC Total: 5838868 JPY" гэх мэт блокийн нийлбэр мөрнөөс
+// тухайн блокийн валютыг танина — Payment_Data_Extract файл нь Payment Method-оор бүлэглэгдсэн
+// бөгөөд блок бүрийн ВАЛЮТ зөвхөн төгсгөлийн нийлбэр мөрөнд бичигдсэн байдаг (мөр бүрт байхгүй)
+function detectBlockCurrency(amtCell) {
+  if (typeof amtCell !== 'string') return null;
+  const m = amtCell.match(/Total:\s*\(?-?[\d,.\s]+\)?\s*([A-Z]{3})\b/i);
+  return m ? m[1].toUpperCase() : null;
+}
+
+function parsePayments(data) {
+  // Columns: [blank, Dept, User, Res Confirm (code), Date, Method, RefNum, TransId, Payer, Amount]
+  // CC&TKT OFFICE, COMMER, CALL CENTER гэх мэт бүх сувгийн борлуулалт, бүх төлбөрийн аргыг (CASH, карт гм) шалгана
+
+  // 1-р дамжуулалт: блок бүрийн төгсгөлийн нийлбэр мөрнөөс валют тэмдэглэгээг олно
+  const markers = [];
+  for (let i = 0; i < data.length; i++) {
+    const r = data[i];
+    if (!r) continue;
+    const cur = detectBlockCurrency(r[9]);
+    if (cur) markers.push({idx: i, currency: cur});
+  }
+  function currencyForRow(i) {
+    for (const mk of markers) if (mk.idx >= i) return mk.currency;
+    return 'MNT'; // дараагийн нийлбэр мөр олдохгүй бол MNT гэж үзнэ
+  }
+
+  const rows = [];
+  for (let i = 0; i < data.length; i++) {
+    const r = data[i];
+    if (!r) continue;
+    const dept   = r[1] ? String(r[1]).trim() : '';
+    if (!dept) continue;
+    const date   = r[4] ? String(r[4]).trim() : '';
+    // Толгойн мөр/гарчиг мөрийг алгасна — бодит мөрөнд огноо тоо агуулна
+    if (!/\d/.test(date)) continue;
+    const code = r[3] ? String(r[3]).trim() : '';
+    if (!code || code.toLowerCase() === 'res confirm' || code === '') continue;
+    rows.push({
+      code,
+      amount: cleanAmt(r[9]),
+      date:   r[4] ? String(r[4]).trim() : '',
+      method: r[5] ? String(r[5]).trim() : '',
+      payer:  r[8] ? String(r[8]).trim() : '',
+      dept,
+      user:   r[2] ? String(r[2]).trim() : '',
+      currency: currencyForRow(i),
+    });
+  }
+  return rows;
+}
+
+function excelSerialToDate(serial) {
+  // Excel serial → YYYY-MM-DD (1900 bug: serial 1=Jan 1 1900, but Excel treats 1900 as leap year)
+  if (!serial || isNaN(serial)) return '';
+  const d = new Date(Math.round((serial - 25569) * 86400 * 1000));
+  return d.toISOString().slice(0, 10);
+}
+
+function parseBank(data) {
+  // TDB XLS: Col0=date, Col1=?, Col2=credit(орлого), Col3=debit(зарлага), Col7=description
+  const rows = [];
+  for (const r of data) {
+    if (!r || r[0] == null) continue;
+
+    // Огноог тодорхойлно
+    let dateStr = '';
+    const raw0 = r[0];
+    if (typeof raw0 === 'number' && raw0 > 40000) {
+      dateStr = excelSerialToDate(raw0); // Excel serial
+    } else {
+      dateStr = String(raw0).trim();
+    }
+    // Огноо биш мөрийг алгасна
+    if (!dateStr.match(/\d{4}/)) continue;
+    if (!dateStr.match(/202[0-9]/)) continue;
+
+    const credit  = cleanAmt(r[2]);  // Col2 = орлого
+    const debit   = cleanAmt(r[3]);  // Col3 = зарлага
+    const desc    = r[7] ? String(r[7]).trim() : ''; // Col7 = тайлбар
+
+    // Ачааны тээврийн зардал/орлогыг тулгалтаас бүрэн хасна (тийзний борлуулалттай хамаагүй)
+    if (/ачаа/i.test(desc)) continue;
+
+    // Тайлбараас захиалгын код гаргана: "SGHDBM : 05-..." → "SGHDBM"
+    let extractedCode = '';
+    const cm = desc.match(/^([A-Z0-9]{4,8})\s*[:\-\s]/i);
+    if (cm) extractedCode = cm[1].toUpperCase();
+
+    rows.push({
+      date:          dateStr,
+      income:        credit,
+      expense:       debit,
+      desc,
+      extractedCode,
+      counterpart:   r[4] ? String(r[4]).trim() : '',
+      balance:       cleanAmt(r[6]),
+    });
+  }
+  return rows;
+}
+
+// ════════════════════════════════════════════════════════
+//  FUZZY MATCHING
+// ════════════════════════════════════════════════════════
+function normCode(s) {
+  return s.toUpperCase().replace(/O/g,'0').replace(/I/g,'1').replace(/V/g,'U').replace(/Z/g,'2');
+}
+
+function editDist(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1}, (_,i) => Array.from({length:n+1}, (_,j) => i===0?j:j===0?i:0));
+  for (let i=1;i<=m;i++) for (let j=1;j<=n;j++)
+    dp[i][j] = a[i-1]===b[j-1] ? dp[i-1][j-1] : 1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return dp[m][n];
+}
+
+function similarity(a, b) {
+  const mx = Math.max(a.length, b.length);
+  return mx === 0 ? 1 : 1 - editDist(a, b) / mx;
+}
+
+function codeInText(text, code, extractedCode) {
+  // Захиалгын код TDB тайлбарт хаана ч байж болно
+  if (!code) return {found:false, type:''};
+  const c = code.toUpperCase();
+  const nc = normCode(c);
+
+  if (!text) return {found:false, type:''};
+  const t = text.toUpperCase();
+  const nt = normCode(t);
+
+  // 1. Яг тохирох (бүтэн текстэд)
+  if (t.includes(c)) return {found:true, type:'EXACT'};
+  // 2. Нормчилсон тохирол (O↔0, I↔1, S↔5)
+  if (nt.includes(nc)) return {found:true, type:'FUZZY'};
+
+  // 3. Токен тус бүрт fuzzy шалгалт (4-8 тэмдэгтийн бүх блок)
+  if (c.length >= 4) {
+    const toks = t.match(/[A-Z0-9]{4,10}/g) || [];
+    for (const tok of toks) {
+      if (tok === c) continue; // аль хэдийн шалгасан
+      if (similarity(nc, normCode(tok)) >= 0.80)
+        return {found:true, type:`FUZZY(${tok})`};
+    }
+  }
+
+  return {found:false, type:''};
+}
+
+// Шилжүүлэгчийн нэрийн төстэй байдал
+function payerSimilarity(payerName, bankDesc, counterpart) {
+  if (!payerName || payerName.length < 3) return 0;
+  const pWords = payerName.toUpperCase().split(/[\s,.\-\/]+/).filter(w => w.length > 2);
+  const haystack = [(bankDesc||''), (counterpart||'')].join(' ').toUpperCase();
+  if (!haystack) return 0;
+  let matches = 0;
+  for (const w of pWords) {
+    if (haystack.includes(w)) matches++;
+  }
+  return pWords.length > 0 ? matches / pWords.length : 0;
+}
+
+// ════════════════════════════════════════════════════════
+//  RECONCILIATION
+// ════════════════════════════════════════════════════════
+function reconcile(payments, bankRows, tolerance) {
+  const used = new Set();
+  const results = [];
+
+  // 1st pass: code matching — нэг гүйлгээ хэд хэдэн PNR-ийг (эсвэл нэг PNR хэд хэдэн гүйлгээгээр)
+  // хамтад нь тулгаж болох тул payment↔bank хосуудыг бүлэг (connected component) болгож нэгтгэнэ.
+  const positives = [];
+  for (const p of payments) {
+    if (p.amount < 0) {
+      results.push({...p, bankRows:[], bankTotal:0, diff:p.amount, matchType:'REFUND', status:'↩️ Буцаалт'});
+    } else {
+      positives.push(p);
+    }
+  }
+
+  // Payment↔bank тулгалтын ирмэгүүдийг олно (ямар ч талаас давталтгүй)
+  const candidates = positives.map(p => {
+    const idxs = [];
+    bankRows.forEach((b, i) => {
+      if (b.income <= 0) return;
+      const {found, type} = codeInText(b.desc, p.code, b.extractedCode);
+      if (found) idxs.push({i, type});
+    });
+    return idxs;
+  });
+
+  // Union-Find: 'p'+pIdx болон 'b'+bIdx зангилаануудыг ирмэгүүдээр нэгтгэнэ
+  const parent = new Map();
+  function find(x) { while (parent.get(x) !== x) { x = parent.get(x); } return x; }
+  function union(a, b) {
+    if (!parent.has(a)) parent.set(a, a);
+    if (!parent.has(b)) parent.set(b, b);
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  }
+  positives.forEach((p, pi) => {
+    const key = 'p' + pi;
+    if (!parent.has(key)) parent.set(key, key);
+    candidates[pi].forEach(({i}) => union(key, 'b' + i));
+  });
+
+  // Бүлэг тус бүрийг цуглуулна
+  const groups = new Map(); // root -> {pIdxs:[], bIdxs:Set}
+  positives.forEach((p, pi) => {
+    const key = 'p' + pi;
+    if (!parent.has(key)) return;
+    const root = find(key);
+    if (!groups.has(root)) groups.set(root, {pIdxs:[], bIdxs:new Set()});
+    groups.get(root).pIdxs.push(pi);
+  });
+  parent.forEach((_, key) => {
+    if (key[0] !== 'b') return;
+    const root = find(key);
+    if (groups.has(root)) groups.get(root).bIdxs.add(parseInt(key.slice(1), 10));
+  });
+
+  const matchTypeByPi = new Map();
+  candidates.forEach((cands, pi) => cands.forEach(({i, type}) => {
+    const k = pi + ':' + i;
+    matchTypeByPi.set(k, type);
+  }));
+
+  for (const {pIdxs, bIdxs} of groups.values()) {
+    if (!bIdxs.size) continue; // тулгалт олдсонгүй — дараагийн pass-д очно
+    const bIdxArr = [...bIdxs];
+    const total = bIdxArr.reduce((s,i) => s + bankRows[i].income, 0);
+    const groupPayTotal = pIdxs.reduce((s,pi) => s + positives[pi].amount, 0);
+    bIdxArr.forEach(i => used.add(i));
+    const diff = Math.round(groupPayTotal - total);
+    const over = total > groupPayTotal + tolerance;
+    const under = diff > tolerance;
+    const isShared = pIdxs.length > 1; // нэг гүйлгээгээр хэд хэдэн PNR төлсөн тохиолдол
+    const siblingCodes = pIdxs.map(pi => positives[pi].code);
+    const bankRowsInfo = bIdxArr.map(i => {
+      const b = bankRows[i];
+      const types = pIdxs.map(pi => matchTypeByPi.get(pi + ':' + i)).filter(Boolean);
+      return {date:b.date, amount:b.income, desc:b.desc, counterpart:b.counterpart, mtype:[...new Set(types)].join('+') || 'EXACT'};
+    });
+    let status;
+    if (!under && !over) status = isShared ? '✅ Нийцсэн (хамтран төлсөн)' : '✅ Нийцсэн';
+    else if (over)       status = `⚠️ Илүү орсон (+${fmtN(total-groupPayTotal)}₮ илүү)`;
+    else                 status = `⚠️ Дутуу орсон (-${fmtN(diff)}₮ дутуу)`;
+    const baseTypes = [...new Set(bIdxArr.flatMap(i => pIdxs.map(pi => matchTypeByPi.get(pi + ':' + i)).filter(Boolean)))].join('+') || 'EXACT';
+    const matchType = isShared ? `${baseTypes}(ХАМТ:${siblingCodes.length})` : baseTypes;
+    for (const pi of pIdxs) {
+      const p = positives[pi];
+      results.push({...p, bankRows:bankRowsInfo, bankTotal:total, diff, matchType,
+        status, _groupCodes: isShared ? siblingCodes.filter(c => c !== p.code) : []});
+    }
+  }
+
+  // Тулгалт олдоогүй positive төлбөрүүдийг __PENDING__ болгож дараагийн pass-д шилжүүлнэ
+  const matchedPi = new Set();
+  for (const {pIdxs, bIdxs} of groups.values()) {
+    if (bIdxs.size) pIdxs.forEach(pi => matchedPi.add(pi));
+  }
+  positives.forEach((p, pi) => {
+    if (!matchedPi.has(pi)) {
+      results.push({...p, bankRows:[], bankTotal:null, diff:p.amount, matchType:'NONE', status:'__PENDING__'});
+    }
+  });
+
+  // 2nd pass: payer name matching (нэрийн тохирол)
+  for (const r of results) {
+    if (r.status !== '__PENDING__') continue;
+    let best = null, bestScore = 0.5; // хамгийн багадаа 50% тохирол шаардана
+    bankRows.forEach((b, i) => {
+      if (used.has(i) || b.income <= 0) return;
+      const score = payerSimilarity(r.payer, b.desc, b.counterpart);
+      if (score > bestScore) { bestScore = score; best = {i, b, score}; }
+    });
+    if (best) {
+      used.add(best.i);
+      const diff = Math.round(r.amount - best.b.income);
+      r.bankRows  = [{date:best.b.date,amount:best.b.income,desc:best.b.desc,counterpart:best.b.counterpart,mtype:`НЭРЭ(${Math.round(best.score*100)}%)`}];
+      r.bankTotal = best.b.income;
+      r.diff      = diff;
+      r.matchType = `НЭРЭ(${Math.round(best.score*100)}%)`;
+      const absDiff = Math.abs(diff);
+      if (absDiff <= tolerance)          r.status = '🔍 Нэрээр тохируулсан';
+      else if (best.b.income > r.amount) r.status = `⚠️ Нэрэ+Илүү орсон (+${fmtN(best.b.income - r.amount)}₮)`;
+      else                               r.status = `⚠️ Нэрэ+Дутуу орсон (${fmtN(absDiff)}₮ дутуу)`;
+    }
+  }
+
+  // 3rd pass: amount-only matching (дүнгийн тохирол)
+  for (const r of results) {
+    if (r.status !== '__PENDING__') continue;
+    let best = null, bestD = Infinity;
+    bankRows.forEach((b, i) => {
+      if (used.has(i) || b.income <= 0) return;
+      const d = Math.abs(b.income - r.amount);
+      if (d <= tolerance && d < bestD) { bestD = d; best = {i, b}; }
+    });
+    if (best) {
+      used.add(best.i);
+      r.bankRows  = [{date:best.b.date,amount:best.b.income,desc:best.b.desc,counterpart:best.b.counterpart,mtype:'ДҮНГЭЭР'}];
+      r.bankTotal = best.b.income;
+      r.diff      = Math.round(r.amount - best.b.income);
+      r.matchType = 'ДҮНГЭЭР';
+      r.status    = '🔍 Дүнгээр тохируулсан';
+    } else {
+      r.status = '❌ Дансанд мөнгө ороогүй';
+    }
+  }
+
+  const unmatched = bankRows.filter((b,i) => !used.has(i) && b.income > 0);
+  return {results, unmatched};
+}
+
+// ════════════════════════════════════════════════════════
+//  UI HELPERS
+// ════════════════════════════════════════════════════════
+function fmtN(n) { return Number(n).toLocaleString('mn-MN'); }
+
+function badgeFor(status) {
+  if (status.startsWith('✅'))  return `<span class="badge badge-ok">✅ Нийцсэн</span>`;
+  if (status.startsWith('❌'))  return `<span class="badge badge-err">❌ Ороогүй</span>`;
+  if (status.includes('Дутуу')) return `<span class="badge badge-warn">⚠️ Дутуу</span>`;
+  if (status.includes('Илүү')) return `<span class="badge badge-warn">⚠️ Илүү</span>`;
+  if (status.includes('Дүнгээр')) return `<span class="badge badge-info">🔍 Дүн</span>`;
+  if (status.includes('Буцаалт')) return `<span class="badge" style="background:#eee;color:#666">↩️ Буцаалт</span>`;
+  return status;
+}
+
+function rowClass(status) {
+  if (status.startsWith('✅'))  return 'row-ok';
+  if (status.startsWith('❌'))  return 'row-err';
+  if (status.includes('⚠️'))   return 'row-warn';
+  if (status.includes('🔍'))   return 'row-info';
+  return '';
+}
+
+function toggle(bodyId, hdr) {
+  const b = document.getElementById(bodyId);
+  b.classList.toggle('open');
+  hdr.classList.toggle('open');
+}
+
+function buildTable(el, headers, rows) {
+  el.innerHTML = '<tr>' + headers.map(h=>`<th>${h}</th>`).join('') + '</tr>'
+    + rows.map(r => `<tr class="${r._cls||''}">${r._cells.join('')}</tr>`).join('');
+}
+
+function td(val,cls=''){return `<td class="${cls}">${val??'—'}</td>`;}
+function tdAmt(n){return `<td class="amt">${n!=null&&n!==''?fmtN(n)+'₮':'—'}</td>`;}
+function tdDiff(n){
+  if(n==null)return td('—');
+  const c = Math.abs(n)<500?'diff-ok':'diff-pos';
+  return `<td class="amt ${c}">${n>0?'+':n<0?'':''} ${fmtN(n)}₮</td>`;
+}
+
+// ════════════════════════════════════════════════════════
+//  RUN
+// ════════════════════════════════════════════════════════
+function run() {
+  if (!payData || !bankData) return;
+  document.getElementById('spinner').style.display = 'block';
+  document.getElementById('results').classList.add('hidden');
+
+  setTimeout(() => {
+    const tol = parseInt(document.getElementById('tol').value);
+    const allPayments = parsePayments(payData);
+    const bank        = parseBank(bankData);
+    // Гадаад валютаар (KRW/JPY гм) цуглуулсан төлбөрийг MNT банкны хуулгатай ХЭЗЭЭ Ч тулгахгүй —
+    // тэдгээр нь өөр улсын оффист цуглуулагдаж өөр дансанд орох тул MNT данс руу орох ёсгүй
+    const payments  = allPayments.filter(p => p.currency === 'MNT');
+    const fxPayments = allPayments.filter(p => p.currency !== 'MNT');
+    const {results, unmatched} = reconcile(payments, bank, tol);
+    lastResults = results; lastUnmatched = unmatched; lastFx = fxPayments;
+
+    renderResults(results, unmatched, tol, fxPayments);
+    document.getElementById('spinner').style.display = 'none';
+    document.getElementById('results').classList.remove('hidden');
+  }, 50);
+}
+
+function renderResults(results, unmatched, tol, fxPayments) {
+  // Гадаад валютын төлбөр — MNT тулгалтанд оролцоогүй, гэхдээ тодорхой байдлын үүднээс тусад нь харуулна
+  if (fxPayments && fxPayments.length) {
+    document.getElementById('fxSection').classList.remove('hidden');
+    const byCur = {};
+    for (const p of fxPayments) {
+      if (!byCur[p.currency]) byCur[p.currency] = 0;
+      byCur[p.currency] += p.amount;
+    }
+    const curSummary = Object.entries(byCur).map(([c,t]) => `${fmtN(t)} ${c}`).join(', ');
+    document.getElementById('fxTitle').textContent = `💱 Гадаад валютын төлбөр (MNT шалгалтанд хамаарахгүй) — ${fxPayments.length} мөр: ${curSummary}`;
+    const fxSorted = [...fxPayments].sort((a,b) => (a.user||'').localeCompare(b.user||''));
+    buildTable(document.getElementById('fxTable'),
+      ['Ажилтан','Хэлтэс','PNR код','Дүн','Валют','Огноо','Захиалагч','Арга'],
+      fxSorted.map(p=>({_cls:'row-info', _cells:[
+        td(p.user), td(p.dept), td(`<span class="code">${p.code}</span>`),
+        tdAmt(p.amount), td(p.currency), td(p.date), td(p.payer), td(p.method),
+      ]}))
+    );
+
+    // Хөрвүүлгийн ханш оруулах талбаруудыг динамикаар үүсгэнэ (FX-д орсон валют бүрт нэг)
+    document.getElementById('fxConvertCard').classList.remove('hidden');
+    const currencies = [...new Set(fxPayments.map(p => p.currency))];
+    document.getElementById('fxRateInputs').innerHTML = currencies.map(c => `
+      <div class="fx-rate-field">
+        <label>1 ${c} =</label>
+        <input type="number" step="0.01" min="0" id="fxRate_${c}" placeholder="ханш">
+        <span>₮</span>
+      </div>`).join('');
+  } else {
+    document.getElementById('fxConvertCard').classList.add('hidden');
+  }
+  lastFxTol = tol;
+
+  const positives = results.filter(r => r.amount > 0);
+  const matched   = results.filter(r => r.status.startsWith('✅'));
+  const nameM     = results.filter(r => r.matchType && r.matchType.startsWith('НЭРЭ'));
+  const amountM   = results.filter(r => r.matchType === 'ДҮНГЭЭР');
+  const over      = results.filter(r => r.status.includes('Илүү'));
+  const under     = results.filter(r => r.status.includes('Дутуу'));
+  const noMatch   = results.filter(r => r.status === '❌ Дансанд мөнгө ороогүй');
+  const pct       = positives.length ? (matched.length/positives.length*100).toFixed(1) : 0;
+  const bad       = results.filter(r => r.status.includes('❌')||r.status.includes('⚠️')||r.status.includes('🔍'));
+
+  // Metrics
+  const styles = ['gray','ok','info','warn','err','ok'];
+  const mdata = [
+    ['Нийт захиалга', positives.length],
+    ['✅ Нийцсэн', matched.length],
+    ['🔍 Нэрэ/Дүнгээр', nameM.length + amountM.length],
+    ['⚠️ Зөрүүтэй', over.length + under.length],
+    ['❌ Ороогүй', noMatch.length],
+    [`${pct}%`, 'Нийцлийн %'],
+  ];
+  document.getElementById('metricsRow').innerHTML = mdata.map((m,i)=>`
+    <div class="metric ${styles[i]}">
+      <div class="m-val">${i<5?m[0]:pct+'%'}</div>
+      <div class="m-lbl">${i<5?m[1]:m[1]}</div>
+    </div>`).join('');
+
+  // PNR (захиалгын код) тус бүрийн ороогүй мөнгө — ажилтнаар бүлэглэн эрэмбэлсэн
+  const missing = results.filter(r => r.status === '❌ Дансанд мөнгө ороогүй' || r.status.includes('Дутуу'));
+  if (missing.length) {
+    document.getElementById('userSection').classList.remove('hidden');
+    const totalsByUser = {};
+    for (const r of missing) {
+      const key = r.user || '(тодорхойгүй)';
+      const shortfall = r.bankTotal != null ? r.diff : r.amount;
+      totalsByUser[key] = (totalsByUser[key] || 0) + shortfall;
+    }
+    const pnrRows = missing
+      .map(r => ({...r, _shortfall: r.bankTotal != null ? r.diff : r.amount}))
+      .sort((a, b) => {
+        const ua = a.user || '(тодорхойгүй)', ub = b.user || '(тодорхойгүй)';
+        if (ua !== ub) return totalsByUser[ub] - totalsByUser[ua]; // илүү дутаасан ажилтан түрүүнд
+        return b._shortfall - a._shortfall;
+      });
+    const grandTotal = Object.values(totalsByUser).reduce((s,v)=>s+v,0);
+    document.getElementById('userTitle').textContent = `👤 PNR тус бүрийн ороогүй мөнгө — ${pnrRows.length} PNR, нийт ${fmtN(grandTotal)}₮`;
+    let prevUser = null;
+    buildTable(document.getElementById('userTable'),
+      ['Ажилтан','Хэлтэс','PNR код','Дутуу/ороогүй дүн (₮)','Огноо','Захиалагч','Төлөв'],
+      pnrRows.map(r => {
+        const u = r.user || '(тодорхойгүй)';
+        const isNewUser = u !== prevUser;
+        prevUser = u;
+        return {_cls:'row-err', _cells:[
+          td(isNewUser ? `<b>${u}</b>` : ''),
+          td(isNewUser ? r.dept : ''),
+          td(`<span class="code">${r.code}</span>`),
+          tdAmt(r._shortfall),
+          td(r.date), td(r.payer), td(r.status),
+        ]};
+      })
+    );
+  }
+
+  // Bad table
+  if (bad.length) {
+    document.getElementById('badSection').classList.remove('hidden');
+    document.getElementById('badTitle').textContent = `🚨 Зөрчилтэй захиалгууд — ${bad.length}`;
+    buildTable(document.getElementById('badTable'),
+      ['Захиалгын код','Борлуулалт (₮)','Банкны дүн (₮)','Зөрүү (₮)','Огноо','Захиалагч','Шилжүүлэгч','Тохирол','TDB тайлбар'],
+      bad.map(r=>({_cls:rowClass(r.status), _cells:[
+        td(`<span class="code">${r.code}</span>`),
+        tdAmt(r.amount),
+        tdAmt(r.bankTotal),
+        tdDiff(r.bankTotal!=null ? r.diff : r.amount),
+        td(r.date), td(r.payer),
+        td(r.bankRows.length ? (r.bankRows[0].counterpart||'—') : '—'),
+        td(r.matchType),
+        td(r.bankRows.length ? r.bankRows[0].desc.substring(0,60) : '—'),
+      ]}))
+    );
+  }
+
+  // OK table
+  document.getElementById('okTitle').textContent = `✅ Нийцсэн борлуулалтууд — ${matched.length}`;
+  buildTable(document.getElementById('okTable'),
+    ['Захиалгын код','Борлуулалт (₮)','Банкны дүн (₮)','Зөрүү','Огноо','Захиалагч','Шилжүүлэгч','Тохирол'],
+    matched.map(r=>({_cls:'row-ok', _cells:[
+      td(`<span class="code">${r.code}</span>`),
+      tdAmt(r.amount), tdAmt(r.bankTotal), tdDiff(r.diff),
+      td(r.date), td(r.payer),
+      td(r.bankRows.length ? (r.bankRows[0].counterpart||'—') : '—'),
+      td(r.matchType),
+    ]}))
+  );
+
+  // Unmatched bank
+  if (unmatched.length) {
+    document.getElementById('ubSection').classList.remove('hidden');
+    document.getElementById('ubTitle').textContent = `🔍 CC&TKT захиалгагүй TDB орлого — ${unmatched.length} мөр`;
+    buildTable(document.getElementById('ubTable'),
+      ['Огноо','Орлого (₮)','Гүйлгээний утга','Харьцсан тал'],
+      unmatched.map(b=>({_cls:'row-info', _cells:[
+        td(b.date), tdAmt(b.income),
+        td(b.desc.substring(0,80)), td(b.counterpart),
+      ]}))
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  FX CONVERSION CHECK — KRW/JPY/CNY мөнгийг хөрвүүлж МАNT-аар авсан эсэхийг ханшаар шалгах
+// ════════════════════════════════════════════════════════
+function checkFxConversion() {
+  if (!lastFx || !lastFx.length) return;
+  // Ханш өдөр тутам хэлбэлздэг тул нийт дунд ханш бичээд хувиар (%) тэвчих зөрүү өгье —
+  // 7 хоногийн турш өдөр бүрийн ханш бичих шаардлагагүй болно
+  const tolPct = parseFloat(document.getElementById('fxTolPct').value);
+  const pct = isNaN(tolPct) ? 0.03 : tolPct / 100;
+  const currencies = [...new Set(lastFx.map(p => p.currency))];
+  const rates = {};
+  for (const c of currencies) {
+    const v = parseFloat(document.getElementById('fxRate_' + c).value);
+    rates[c] = isNaN(v) ? null : v;
+  }
+
+  // lastUnmatched мөрүүдийг дахин ашиглах боломжтой бөгөөд нэг бол хэд хэдэн FX-д давхар олгохгүй
+  const pool = lastUnmatched.map((b, i) => ({...b, _idx: i}));
+  const usedBank = new Set();
+  const convResults = [];
+
+  for (const p of lastFx) {
+    const rate = rates[p.currency];
+    if (rate == null) {
+      convResults.push({...p, expectedMnt: null, bankRow: null, status: '— Ханш оруулаагүй'});
+      continue;
+    }
+    const expectedMnt = Math.round(p.amount * rate);
+    const tol = Math.max(500, Math.round(expectedMnt * pct)); // дунд ханшнаас өдрийн ханшийн хазайлтыг нөхөх зөрүү
+    let best = null, bestD = Infinity;
+    pool.forEach(b => {
+      if (usedBank.has(b._idx) || b.income <= 0) return;
+      const d = Math.abs(b.income - expectedMnt);
+      if (d <= tol && d < bestD) { bestD = d; best = b; }
+    });
+    if (best) {
+      usedBank.add(best._idx);
+      convResults.push({...p, expectedMnt, bankRow: best, diff: Math.round(best.income - expectedMnt), status: '✅ Хөрвүүлж орсон'});
+    } else {
+      convResults.push({...p, expectedMnt, bankRow: null, status: '❌ Хөрвүүлсэн ч ороогүй'});
+    }
+  }
+
+  document.getElementById('fxConvSection').classList.remove('hidden');
+  const okCount = convResults.filter(r => r.status === '✅ Хөрвүүлж орсон').length;
+  document.getElementById('fxConvTitle').textContent =
+    `🔄 Хөрвүүлгийн тулгалтын үр дүн — ${okCount}/${lastFx.length} ханшаар тулгарсан`;
+  buildTable(document.getElementById('fxConvTable'),
+    ['Ажилтан','PNR код','Дүн (FX)','Валют','Хүлээгдэх ₮ (ханшаар)','Банкны дүн (₮)','Зөрүү (₮)','Огноо','Төлөв','Банкны тайлбар'],
+    convResults.map(r => ({
+      _cls: r.status.startsWith('✅') ? 'row-ok' : r.status.startsWith('❌') ? 'row-err' : '',
+      _cells: [
+        td(r.user), td(`<span class="code">${r.code}</span>`),
+        tdAmt(r.amount), td(r.currency),
+        r.expectedMnt != null ? tdAmt(r.expectedMnt) : td('—'),
+        r.bankRow ? tdAmt(r.bankRow.income) : td('—'),
+        r.bankRow ? tdDiff(r.diff) : td('—'),
+        td(r.date), td(r.status),
+        r.bankRow ? td(r.bankRow.desc.substring(0,60)) : td('—'),
+      ]
+    }))
+  );
+}
+
+// ════════════════════════════════════════════════════════
+//  EXCEL DOWNLOAD
+// ════════════════════════════════════════════════════════
+function downloadExcel() {
+  if (!lastResults) return;
+  const wb = XLSX.utils.book_new();
+  const tol = parseInt(document.getElementById('tol').value);
+  const now = new Date().toLocaleString('mn-MN');
+
+  // Sheet: Гадаад валютын төлбөр (MNT шалгалтанд хамаарахгүй)
+  if (lastFx && lastFx.length) {
+    const fxData = [
+      ['Ажилтан','Хэлтэс','PNR код','Дүн','Валют','Огноо','Захиалагч','Арга'],
+      ...lastFx.map(p=>[p.user, p.dept, p.code, p.amount, p.currency, p.date, p.payer, p.method])
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(fxData), '💱 Гадаад валют');
+  }
+
+  // Sheet 0: Ажилтан тус бүрийн ороогүй мөнгө
+  const missing = lastResults.filter(r => r.status === '❌ Дансанд мөнгө ороогүй' || r.status.includes('Дутуу'));
+  if (missing.length) {
+    const byUser = {};
+    for (const r of missing) {
+      const key = r.user || '(тодорхойгүй)';
+      if (!byUser[key]) byUser[key] = {user:key, dept:r.dept, count:0, total:0, codes:[]};
+      const shortfall = r.bankTotal != null ? r.diff : r.amount;
+      byUser[key].count++;
+      byUser[key].total += shortfall;
+      byUser[key].codes.push(r.code);
+    }
+    const userRows = Object.values(byUser).sort((a,b) => b.total - a.total);
+    const userData = [
+      ['Ажилтан','Хэлтэс','Тийзний тоо','Нийт дутуу/ороогүй дүн (₮)','Захиалгын кодууд'],
+      ...userRows.map(u=>[u.user, u.dept, u.count, u.total, u.codes.join(', ')])
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(userData), '👤 Ажилтан-Ороогүй');
+
+    // Sheet 0b: PNR код тус бүрээр — ажилтнаар бүлэглэн эрэмбэлсэн
+    const totalsByUser = {};
+    for (const r of missing) {
+      const key = r.user || '(тодорхойгүй)';
+      const shortfall = r.bankTotal != null ? r.diff : r.amount;
+      totalsByUser[key] = (totalsByUser[key] || 0) + shortfall;
+    }
+    const pnrRows = missing
+      .map(r => ({...r, _shortfall: r.bankTotal != null ? r.diff : r.amount}))
+      .sort((a, b) => {
+        const ua = a.user || '(тодорхойгүй)', ub = b.user || '(тодорхойгүй)';
+        if (ua !== ub) return totalsByUser[ub] - totalsByUser[ua];
+        return b._shortfall - a._shortfall;
+      });
+    const pnrData = [
+      ['Ажилтан','Хэлтэс','PNR код','Дутуу/ороогүй дүн (₮)','Огноо','Захиалагч','Төлөв'],
+      ...pnrRows.map(r => [r.user || '(тодорхойгүй)', r.dept, r.code, r._shortfall, r.date, r.payer, r.status])
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pnrData), '👤 PNR-Ороогүй');
+  }
+
+  // Sheet 1: Зөрчил
+  const bad = lastResults.filter(r=>r.status.includes('❌')||r.status.includes('⚠️')||r.status.includes('🔍 Дүнгээр'));
+  const badData = [
+    ['Тийзний код','Борлуулалт (₮)','Банкны дүн (₮)','Зөрүү (₮)','Огноо','Захиалагч','Тохирол','Банкны тайлбар','Төлөв'],
+    ...bad.map(r=>[r.code, r.amount, r.bankTotal||'', r.bankTotal!=null?r.diff:r.amount,
+                   r.date, r.payer, r.matchType,
+                   r.bankRows.length?r.bankRows[0].desc:'', r.status])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(badData), '❌ Зөрчил');
+
+  // Sheet 2: Нийцсэн
+  const ok = lastResults.filter(r=>r.status.startsWith('✅'));
+  const okData = [
+    ['Тийзний код','Борлуулалт (₮)','Банкны дүн (₮)','Зөрүү (₮)','Огноо','Захиалагч','Тохирол','Банкны тайлбар'],
+    ...ok.map(r=>[r.code, r.amount, r.bankTotal, r.diff,
+                  r.date, r.payer, r.matchType,
+                  r.bankRows.length?r.bankRows[0].desc:''])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(okData), '✅ Нийцсэн');
+
+  // Sheet 3: Дэлгэрэнгүй
+  const allData = [
+    ['Тийзний код','Борлуулалт (₮)','Банкны дүн (₮)','Зөрүү (₮)','Огноо','Захиалагч','Арга','Тохирол','Банкны тайлбар','Төлөв'],
+    ...lastResults.map(r=>[r.code, r.amount, r.bankTotal||'',
+                           r.bankTotal!=null?r.diff:r.amount,
+                           r.date, r.payer, r.method, r.matchType,
+                           r.bankRows.length?r.bankRows[0].desc:'', r.status])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(allData), '📋 Дэлгэрэнгүй');
+
+  // Sheet 4: Тайлан дэлгэрэнгүй банк
+  if (lastUnmatched.length) {
+    const ubData = [
+      ['Огноо','Орлого (₮)','Гүйлгээний утга','Харьцсан тал'],
+      ...lastUnmatched.map(b=>[b.date, b.income, b.desc, b.counterpart])
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ubData), '🔍 Банкны нэмэлт');
+  }
+
+  const date = new Date().toISOString().slice(0,10).replace(/-/g,'');
+  XLSX.writeFile(wb, `cc_tkt_нийцлийн_тайлан_${date}.xlsx`);
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+setupDrop('dz1','f1','f1name', (d,n) => { payData  = d; });
+setupDrop('dz2','f2','f2name', (d,n) => { bankData = d; });
+</script>
+</body>
+</html>
